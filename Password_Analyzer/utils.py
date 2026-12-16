@@ -8,5 +8,5 @@ def calculate_entropy(password):
     if any(c.isdigit() for c in password): charset += 10
     if any(c in "!@#$%^&*(),.?\":{}|<>" for c in password): charset += 32
 
-    return len(password) * math.log2(charset)
+    return len(password) * math.log2(charset) if charset else 0.0
 

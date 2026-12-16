@@ -2,7 +2,7 @@
 
 **A command-line tool that rates passwords, checks them against a breach list and stores them encrypted.**
 
-![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![cryptography](https://img.shields.io/badge/cryptography-4B8BBE?) ![CLI](https://img.shields.io/badge/CLI-222222?logo=gnubash&logoColor=white)
+[![Tests](https://github.com/mohamedojaheen/password-strength-vault/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamedojaheen/password-strength-vault/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![cryptography](https://img.shields.io/badge/cryptography-4B8BBE?) ![CLI](https://img.shields.io/badge/CLI-222222?logo=gnubash&logoColor=white)
 
 ## Features
 
