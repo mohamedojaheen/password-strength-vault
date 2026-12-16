@@ -1,36 +1,79 @@
 # Password Strength Vault
 
-**A command-line tool that rates passwords, checks them against a breach list and stores them encrypted.**
+**A command-line tool that generates and rates passwords, checks them against a breach list and stores them encrypted.**
 
-[![Tests](https://github.com/mohamedojaheen/password-strength-vault/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamedojaheen/password-strength-vault/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![cryptography](https://img.shields.io/badge/cryptography-4B8BBE?) ![CLI](https://img.shields.io/badge/CLI-222222?logo=gnubash&logoColor=white)
+[![Tests](https://github.com/mohamedojaheen/password-strength-vault/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamedojaheen/password-strength-vault/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![cryptography](https://img.shields.io/badge/cryptography-4B8BBE) ![CLI](https://img.shields.io/badge/CLI-222222?logo=gnubash&logoColor=white)
 
-## Features
+## Commands
 
 | Command | What it does |
 |---|---|
-| `new` | Generate a password (using `secrets`) or enter one, rate it, optionally store it |
-| `analyze` | Length, character mix, common patterns, breach list and entropy |
-| `retrieve` | Decrypt stored passwords with the master password |
-| `check-age` | Flag passwords older than 90 days |
+| `python cli.py new` | Generate a password (or type one), rate it and optionally store it |
+| `python cli.py analyze` | Full report on a password, without storing it |
+| `python cli.py retrieve` | Decrypt stored passwords with the master password |
+| `python cli.py check-age` | Flag entries older than 90 days |
+| `python cli.py -help` | Help |
 
-Three wrong master passwords lock retrieval for one minute.
+## How a password is rated
+
+| Check | Passes when |
+|---|---|
+| Length | at least 12 characters |
+| Complexity | upper case, lower case, digit and symbol all present |
+| Common patterns | does not contain `123456`, `password` or `qwerty` |
+| Breach list | its SHA-1 hash is not in the list |
+| Entropy | at least 50 bits, computed as `length × log2(character set)` |
+
+Each failed check produces a specific suggestion.
 
 ## How storage works
 
-Passwords are encrypted with Fernet (AES-128 with an integrity check), using a key derived from the master password with SHA-256. The breach list holds SHA-1 hashes.
+```mermaid
+flowchart LR
+    M[Master password] -- SHA-256 --> K[Key]
+    P[Password] --> F[Fernet encrypt]
+    K --> F
+    F --> J[(passwords.json<br/>ciphertext and timestamp)]
+```
 
-## Run it
+- Generated passwords use Python's `secrets` module and are copied to the clipboard.
+- Fernet is AES-128-CBC with an HMAC, so tampering is detected.
+- Three wrong master passwords lock retrieval for 60 seconds.
+
+## Setup
 
 ```bash
-cd Password_Analyzer
+git clone https://github.com/mohamedojaheen/password-strength-vault.git
+cd password-strength-vault/Password_Analyzer
 pip install -r requirements.txt
 python cli.py analyze
 ```
 
-## Limitations
+Run it from that folder, since the breach list and vault are read from the current directory.
+
+## Tests
+
+```bash
+python -m unittest -v
+```
+
+Six tests cover breach detection, strong passwords, odd input, the encrypt/decrypt round trip, no plain text on disk and wrong master passwords.
+
+## Files
+
+| File | Role |
+|---|---|
+| `cli.py` | Commands and prompts |
+| `analyzer.py` | Checks and feedback |
+| `utils.py` | Entropy |
+| `storage.py` | Encryption, lockout, ageing |
+| `breached_passwords.txt` | Sample breach hashes |
+
+## Security limitations
 
 A learning project, not a replacement for a password manager:
 
-- A single SHA-256 is fast to brute-force. A real vault would use Argon2 or scrypt with a salt.
-- The lockout lives in the data file, so anyone holding that file can bypass it.
-- The bundled breach list is a tiny sample.
+- One round of SHA-256 is fast to brute-force. Use Argon2id or scrypt with a random salt.
+- The lockout is stored in the vault file, so anyone with the file can remove it.
+- The master password is typed visibly when storing.
+- The breach list is tiny; a real tool would query a k-anonymity service such as Have I Been Pwned.
