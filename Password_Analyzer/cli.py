@@ -1,4 +1,5 @@
 import argparse
+import getpass
 import pyperclip
 from analyzer import check_password_strength, provide_feedback
 from storage import store_password, retrieve_passwords_secure, check_password_age
@@ -64,7 +65,7 @@ def main():
             print(f"Generated Password: {password}")
             store = input("Do you want to store the generated password? (yes/no): ").strip().lower()
             if store == "yes":
-                master_password = input("Enter a master password: ")
+                master_password = getpass.getpass("Enter a master password: ")
                 store_password(password, master_password)
         else:
             password = input("Enter a password to analyze: ")
@@ -83,7 +84,7 @@ def main():
                     return
             store = input("Do you want to store this password? (yes/no): ").strip().lower()
             if store == "yes":
-                master_password = input("Enter a master password: ")
+                master_password = getpass.getpass("Enter a master password: ")
                 store_password(password, master_password)
 
     elif args.command == "analyze":

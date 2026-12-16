@@ -30,14 +30,17 @@ Each failed check produces a specific suggestion.
 
 ```mermaid
 flowchart LR
-    M[Master password] -- SHA-256 --> K[Key]
+    M[Master password] -- scrypt + salt --> K[Key]
     P[Password] --> F[Fernet encrypt]
     K --> F
-    F --> J[(passwords.json<br/>ciphertext and timestamp)]
+    F --> J[(passwords.json<br/>ciphertext, salt, time)]
 ```
 
 - Generated passwords use Python's `secrets` module and are copied to the clipboard.
+- The key comes from **scrypt** (n = 2¹⁴, r = 8) with a random 16-byte salt for every entry.
 - Fernet is AES-128-CBC with an HMAC, so tampering is detected.
+- Entries written by earlier versions still open.
+- The master password is never echoed to the screen.
 - Three wrong master passwords lock retrieval for 60 seconds.
 
 ## Setup
@@ -57,7 +60,7 @@ Run it from that folder, since the breach list and vault are read from the curre
 python -m unittest -v
 ```
 
-Six tests cover breach detection, strong passwords, odd input, the encrypt/decrypt round trip, no plain text on disk and wrong master passwords.
+Eight tests cover breach detection, strong passwords, odd input, the encrypt/decrypt round trip, unique salts, older entries, no plain text on disk and wrong master passwords.
 
 ## Files
 
@@ -73,7 +76,5 @@ Six tests cover breach detection, strong passwords, odd input, the encrypt/decry
 
 A learning project, not a replacement for a password manager:
 
-- One round of SHA-256 is fast to brute-force. Use Argon2id or scrypt with a random salt.
-- The lockout is stored in the vault file, so anyone with the file can remove it.
-- The master password is typed visibly when storing.
+- The lockout is stored in the vault file, so anyone holding the file can remove it. scrypt is what slows offline guessing.
 - The breach list is tiny; a real tool would query a k-anonymity service such as Have I Been Pwned.

@@ -1,4 +1,5 @@
 import json
+import os
 import time
 import hashlib
 import base64
@@ -12,13 +13,18 @@ attempts = 0
 lockout_time = None
 
 
-def generate_key(master_password):
-    hashed_password = hashlib.sha256(master_password.encode()).digest()
-    return Fernet(base64.urlsafe_b64encode(hashed_password[:32]))
+def generate_key(master_password, salt=None):
+    """Derive the encryption key with scrypt, which is deliberately slow and memory hungry."""
+    if salt is None:  # entries written by earlier versions used one unsalted SHA-256
+        key = hashlib.sha256(master_password.encode()).digest()
+    else:
+        key = hashlib.scrypt(master_password.encode(), salt=salt, n=2**14, r=8, p=1, dklen=32)
+    return Fernet(base64.urlsafe_b64encode(key))
 
 
 def store_password(password, master_password, filename="passwords.json"):
-    fernet = generate_key(master_password)
+    salt = os.urandom(16)
+    fernet = generate_key(master_password, salt)
     timestamp = int(time.time())
     encrypted_password = fernet.encrypt(password.encode())
 
@@ -29,7 +35,8 @@ def store_password(password, master_password, filename="passwords.json"):
         data = {}
 
     password_id = f"password_{len(data) + 1}"
-    data[password_id] = {"password": encrypted_password.decode(), "timestamp": timestamp}
+    data[password_id] = {"password": encrypted_password.decode(),
+                         "salt": base64.b64encode(salt).decode(), "timestamp": timestamp}
 
     with open(filename, "w") as file:
         json.dump(data, file, indent=4)
@@ -41,12 +48,13 @@ def retrieve_passwords(master_password, filename="passwords.json"):
     with open(filename, "r") as file:
         data = json.load(file)
 
-    fernet = generate_key(master_password)
     passwords = {}
     for password_id, details in data.items():
         if password_id == "lockout_info":
             continue
         try:
+            salt = base64.b64decode(details["salt"]) if "salt" in details else None
+            fernet = generate_key(master_password, salt)
             decrypted_password = fernet.decrypt(details["password"].encode()).decode()
             age = int(time.time()) - details["timestamp"]
             passwords[password_id] = {"password": decrypted_password, "age": age}

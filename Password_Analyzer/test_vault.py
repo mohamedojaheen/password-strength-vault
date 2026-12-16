@@ -1,10 +1,11 @@
 import hashlib
+import json
 import os
 import tempfile
 import unittest
 
 from analyzer import check_password_strength, provide_feedback
-from storage import retrieve_passwords, store_password
+from storage import generate_key, retrieve_passwords, store_password
 from utils import calculate_entropy
 
 
@@ -42,6 +43,18 @@ class StorageTests(unittest.TestCase):
     def test_password_is_not_stored_in_plain_text(self):
         with open(self.path) as handle:
             self.assertNotIn("example-secret", handle.read())
+
+    def test_every_entry_gets_its_own_salt(self):
+        store_password("example-secret", "master", self.path)
+        with open(self.path) as handle:
+            entries = json.load(handle)
+        self.assertNotEqual(entries["password_1"]["salt"], entries["password_2"]["salt"])
+
+    def test_entries_from_earlier_versions_still_open(self):
+        old = generate_key("master").encrypt(b"legacy-secret").decode()
+        with open(self.path, "w") as handle:
+            json.dump({"password_1": {"password": old, "timestamp": 0}}, handle)
+        self.assertEqual(retrieve_passwords("master", self.path)["password_1"]["password"], "legacy-secret")
 
     def test_wrong_master_password_reveals_nothing(self):
         self.assertEqual(retrieve_passwords("wrong", self.path), {})
