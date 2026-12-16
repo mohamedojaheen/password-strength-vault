@@ -5,10 +5,10 @@ from storage import store_password, retrieve_passwords_secure, check_password_ag
 
 def generate_password(length=16):
     """Generate a strong random password."""
-    import random
+    import secrets
     import string
     charset = string.ascii_letters + string.digits + "!@#$%^&*(),.?\":{}|<>"
-    password = ''.join(random.choice(charset) for _ in range(length))
+    password = ''.join(secrets.choice(charset) for _ in range(length))
     pyperclip.copy(password)
     print("Generated password copied to clipboard!")
     return password
